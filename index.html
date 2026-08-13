@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESP32 — Guide de démarrage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pcb-0:#0a1f18;
+    --pcb-1:#0f2e23;
+    --pcb-2:#153b2d;
+    --copper:#c17a4e;
+    --copper-bright:#eb9c5f;
+    --silk:#eeeae1;
+    --silk-dim:#b9c4bc;
+    --signal:#6fd3c7;
+    --pad:#2a4a3c;
+    --danger:#e8674a;
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--pcb-0);
+    color:var(--silk);
+    font-family:'IBM Plex Sans', sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- PCB texture background ---------- */
+  .pcb-bg{
+    position:fixed;
+    inset:0;
+    z-index:-1;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(111,211,199,0.05), transparent 40%),
+      radial-gradient(circle at 85% 75%, rgba(193,122,78,0.07), transparent 45%),
+      repeating-linear-gradient(0deg, rgba(238,234,225,0.025) 0px, rgba(238,234,225,0.025) 1px, transparent 1px, transparent 48px),
+      repeating-linear-gradient(90deg, rgba(238,234,225,0.025) 0px, rgba(238,234,225,0.025) 1px, transparent 1px, transparent 48px),
+      var(--pcb-0);
+  }
+
+  /* ---------- Layout shell ---------- */
+  .wrap{max-width:920px;margin:0 auto;padding:0 28px;}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative;
+    padding:96px 0 64px;
+    overflow:hidden;
+    border-bottom:1px solid var(--pad);
+  }
+  .hero .wrap{position:relative;z-index:2;}
+  .hero-eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    letter-spacing:.18em;
+    color:var(--signal);
+    text-transform:uppercase;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:22px;
+  }
+  .hero-eyebrow::before{
+    content:"";
+    width:8px;height:8px;
+    border-radius:50%;
+    background:var(--signal);
+    box-shadow:0 0 8px 2px rgba(111,211,199,0.7);
+    animation:blink 2.4s ease-in-out infinite;
+  }
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+  .hero h1{
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:clamp(48px, 9vw, 88px);
+    letter-spacing:-0.01em;
+    margin:0 0 6px;
+    color:var(--silk);
+    line-height:.95;
+  }
+  .hero h1 span{color:var(--copper-bright);}
+  .hero-sub{
+    font-size:19px;
+    color:var(--silk-dim);
+    max-width:520px;
+    margin:18px 0 34px;
+  }
+  .hero-specs{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(150px,1fr));
+    gap:1px;
+    background:var(--pad);
+    border:1px solid var(--pad);
+    max-width:620px;
+  }
+  .hero-specs div{
+    background:var(--pcb-1);
+    padding:14px 16px;
+  }
+  .hero-specs .k{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--copper);
+    margin-bottom:6px;
+  }
+  .hero-specs .v{font-size:14px;color:var(--silk);font-weight:500;}
+
+  /* decorative traces */
+  .traces{position:absolute;top:0;right:-40px;width:440px;height:100%;opacity:.55;z-index:1;}
+
+  /* ---------- Pin-header nav ---------- */
+  nav.pinheader{
+    position:sticky;top:0;z-index:20;
+    background:rgba(10,31,24,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--pad);
+  }
+  nav.pinheader ol{
+    display:flex;
+    list-style:none;
+    margin:0;padding:0;
+    max-width:920px;
+    margin:0 auto;
+    padding:0 28px;
+    overflow-x:auto;
+    scrollbar-width:none;
+  }
+  nav.pinheader ol::-webkit-scrollbar{display:none;}
+  nav.pinheader li{flex:0 0 auto;}
+  nav.pinheader a{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:14px 16px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--silk-dim);
+    text-decoration:none;
+    white-space:nowrap;
+    border-right:1px solid var(--pad);
+    transition:color .15s ease, background .15s ease;
+  }
+  nav.pinheader a .pin{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--copper);
+    transition:box-shadow .15s ease, background .15s ease;
+  }
+  nav.pinheader a:hover{color:var(--silk);background:rgba(193,122,78,0.08);}
+  nav.pinheader a:hover .pin{background:var(--signal);box-shadow:0 0 6px 2px rgba(111,211,199,.6);}
+
+  /* ---------- Sections ---------- */
+  section.module{
+    padding:72px 0;
+    border-bottom:1px solid var(--pad);
+    position:relative;
+  }
+  section.module:last-of-type{border-bottom:none;}
+
+  .module-head{
+    display:flex;
+    align-items:baseline;
+    gap:18px;
+    margin-bottom:28px;
+  }
+  .module-num{
+    font-family:'Space Mono', monospace;
+    font-size:14px;
+    color:var(--pcb-0);
+    background:var(--copper);
+    padding:3px 9px;
+    border-radius:3px;
+    font-weight:700;
+    letter-spacing:.05em;
+  }
+  .module-head h2{
+    font-family:'Space Mono', monospace;
+    font-size:clamp(24px, 4vw, 32px);
+    margin:0;
+    color:var(--silk);
+    font-weight:700;
+  }
+
+  .module p{color:var(--silk-dim);font-size:16px;max-width:680px;}
+  .module ul{color:var(--silk-dim);font-size:15.5px;max-width:680px;padding-left:0;list-style:none;}
+  .module ul li{
+    position:relative;
+    padding-left:26px;
+    margin-bottom:10px;
+  }
+  .module ul li::before{
+    content:"";
+    position:absolute;left:0;top:9px;
+    width:12px;height:1px;
+    background:var(--copper);
+  }
+  .module ul li::after{
+    content:"";
+    position:absolute;left:11px;top:6px;
+    width:4px;height:4px;
+    border-radius:50%;
+    background:var(--copper-bright);
+  }
+
+  .module ol{color:var(--silk-dim);font-size:15.5px;max-width:680px;padding-left:22px;}
+  .module ol li{margin-bottom:14px;}
+  .module ol li strong{color:var(--silk);font-weight:600;}
+  .module a.link{color:var(--signal);text-decoration:none;border-bottom:1px dotted var(--signal);word-break:break-all;}
+
+  .callout{
+    display:flex;gap:12px;
+    background:var(--pcb-1);
+    border-left:2px solid var(--copper);
+    padding:14px 18px;
+    margin:22px 0;
+    max-width:680px;
+    font-size:14.5px;
+    color:var(--silk-dim);
+  }
+  .callout b{color:var(--copper-bright);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:4px;}
+
+  /* ---------- Code / terminal block ---------- */
+  .term{
+    margin:26px 0;
+    background:#081a14;
+    border:1px solid var(--pad);
+    border-radius:8px;
+    overflow:hidden;
+    max-width:100%;
+  }
+  .term-bar{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 14px;
+    background:var(--pcb-1);
+    border-bottom:1px solid var(--pad);
+  }
+  .term-bar .dot{width:9px;height:9px;border-radius:50%;}
+  .term-bar .dot:nth-child(1){background:#e8674a;}
+  .term-bar .dot:nth-child(2){background:#e0a84f;}
+  .term-bar .dot:nth-child(3){background:#6fd3c7;}
+  .term-bar .fname{
+    margin-left:8px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    color:var(--silk-dim);
+    letter-spacing:.02em;
+  }
+  .term pre{
+    margin:0;
+    padding:20px 22px;
+    overflow-x:auto;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    line-height:1.65;
+    color:#dfe7e2;
+  }
+  .term code{font-family:inherit;}
+  .tk-kw{color:#e0a84f;}
+  .tk-type{color:#6fd3c7;}
+  .tk-str{color:#a8d98c;}
+  .tk-com{color:#5e7a6e;font-style:italic;}
+  .tk-fn{color:#eb9c5f;}
+  .tk-num{color:#c3a2f0;}
+
+  /* ---------- Serial monitor output sample ---------- */
+  .serial-out{
+    max-width:680px;
+    margin:20px 0 0;
+    background:#040f0b;
+    border:1px solid var(--pad);
+    border-radius:6px;
+    padding:14px 18px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    color:var(--signal);
+  }
+  .serial-out .line{opacity:.9;}
+  .serial-out .line + .line{margin-top:4px;}
+
+  /* ---------- Footer ---------- */
+  footer{
+    padding:48px 0 64px;
+    text-align:center;
+  }
+  footer .wrap{
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+  }
+  footer .mark{
+    font-family:'Space Mono', monospace;
+    font-size:13px;
+    color:var(--copper);
+    letter-spacing:.08em;
+  }
+  footer .sub{font-size:12.5px;color:var(--silk-dim);opacity:.7;}
+
+  ::selection{background:rgba(193,122,78,0.35);color:var(--silk);}
+
+  @media (max-width:640px){
+    .hero{padding:64px 0 40px;}
+    section.module{padding:52px 0;}
+    .traces{display:none;}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .hero-eyebrow::before{animation:none;}
+    html{scroll-behavior:auto;}
+  }
+</style>
+</head>
+<body>
+<div class="pcb-bg"></div>
+
+<header class="hero">
+  <svg class="traces" viewBox="0 0 440 620" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M440 40 L340 40 L320 60 L320 140 L280 180 L280 260" stroke="#c17a4e" stroke-width="1.5" opacity="0.5"/>
+    <path d="M440 120 L380 120 L360 140 L360 220" stroke="#6fd3c7" stroke-width="1.5" opacity="0.35"/>
+    <path d="M440 220 L400 220 L380 240 L380 340 L340 380 L340 460" stroke="#c17a4e" stroke-width="1.5" opacity="0.4"/>
+    <path d="M440 340 L410 340 L390 360 L390 440" stroke="#6fd3c7" stroke-width="1.5" opacity="0.3"/>
+    <circle cx="320" cy="180" r="4" fill="#eb9c5f"/>
+    <circle cx="280" cy="260" r="4" fill="#6fd3c7"/>
+    <circle cx="340" cy="380" r="4" fill="#eb9c5f"/>
+    <circle cx="360" cy="220" r="3.5" fill="#6fd3c7"/>
+    <circle cx="390" cy="440" r="3.5" fill="#eb9c5f"/>
+  </svg>
+  <div class="wrap">
+    <div class="hero-eyebrow">Carte connectée · Wi‑Fi / Bluetooth</div>
+    <h1>ESP<span>32</span></h1>
+    <p class="hero-sub">Guide de démarrage — du déballage de la carte au premier programme Wi‑Fi, en passant par les GPIO et la lecture de capteurs.</p>
+    <div class="hero-specs">
+      <div><div class="k">Fabricant</div><div class="v">Espressif Systems</div></div>
+      <div><div class="k">Cœurs</div><div class="v">32 bits · Dual‑core Xtensa LX6</div></div>
+      <div><div class="k">Connectivité</div><div class="v">Wi‑Fi · Bluetooth Classic & BLE</div></div>
+      <div><div class="k">IDE</div><div class="v">Arduino IDE / ESP‑IDF</div></div>
+    </div>
+  </div>
+</header>
+
+<nav class="pinheader">
+  <ol>
+    <li><a href="#intro"><span class="pin"></span>01 · Introduction</a></li>
+    <li><a href="#materiel"><span class="pin"></span>02 · Matériel</a></li>
+    <li><a href="#ide"><span class="pin"></span>03 · Config. IDE</a></li>
+    <li><a href="#led"><span class="pin"></span>04 · LED</a></li>
+    <li><a href="#gpio"><span class="pin"></span>05 · GPIO & capteurs</a></li>
+    <li><a href="#wifi"><span class="pin"></span>06 · Wi‑Fi / BT</a></li>
+  </ol>
+</nav>
+
+<main class="wrap">
+
+  <section class="module" id="intro">
+    <div class="module-head"><span class="module-num">01</span><h2>Introduction à l'ESP32</h2></div>
+    <p>L'ESP32 est une carte de développement très populaire dans le monde de l'électronique et de l'Internet des Objets (IoT). Conçu par Espressif Systems, il combine un microprocesseur puissant avec des capacités Wi‑Fi et Bluetooth. Cet article présente les bases de l'ESP32, son utilisation et comment commencer à programmer avec cette plateforme.</p>
+    <ul>
+      <li>Microprocesseur à 32 bits avec deux cœurs (Xtensa LX6).</li>
+      <li>Connexion Wi‑Fi et Bluetooth (Classic et BLE).</li>
+      <li>Interface GPIO pour connecter des capteurs, des moteurs, des écrans...</li>
+      <li>Facilité de programmation via l'IDE Arduino ou ESP‑IDF.</li>
+    </ul>
+  </section>
+
+  <section class="module" id="materiel">
+    <div class="module-head"><span class="module-num">02</span><h2>Matériel nécessaire</h2></div>
+    <p>Pour commencer à utiliser l'ESP32, vous aurez besoin des éléments suivants :</p>
+    <ul>
+      <li>Une carte ESP32 (par exemple, ESP32 DevKitC).</li>
+      <li>Un câble micro‑USB pour connecter la carte à votre ordinateur.</li>
+      <li>Un ordinateur avec l'IDE Arduino installé (ou ESP‑IDF si vous préférez).</li>
+    </ul>
+  </section>
+
+  <section class="module" id="ide">
+    <div class="module-head"><span class="module-num">03</span><h2>Configuration de l'IDE Arduino</h2></div>
+    <ol>
+      <li><strong>Installation de l'IDE Arduino</strong> — téléchargez et installez l'IDE Arduino sur votre ordinateur depuis le site officiel.</li>
+      <li><strong>Ajout de la carte ESP32 à l'IDE</strong>
+        <ul style="margin-top:10px;">
+          <li>Ouvrez l'IDE Arduino.</li>
+          <li>Allez dans « Fichier » &gt; « Préférences » et ajoutez le lien suivant dans le champ « URL de gestionnaire de cartes supplémentaires » :</li>
+        </ul>
+        <div class="callout"><span><a class="link" href="https://dl.espressif.com/dl/package_esp32_index.json" target="_blank" rel="noopener">https://dl.espressif.com/dl/package_esp32_index.json</a></span></div>
+        <ul>
+          <li>Allez dans « Outils » &gt; « Carte » &gt; « Gestionnaire de cartes », recherchez « esp32 » et installez la dernière version.</li>
+        </ul>
+      </li>
+      <li><strong>Sélection de la carte et du port</strong> — dans « Outils », sélectionnez le modèle de votre carte ESP32 et le port série auquel elle est connectée.</li>
+    </ol>
+  </section>
+
+  <section class="module" id="led">
+    <div class="module-head"><span class="module-num">04</span><h2>Premier programme : clignotement d'une LED</h2></div>
+    <p>Voici un programme simple pour faire clignoter une LED connectée à l'ESP32.</p>
+    <div class="term">
+      <div class="term-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="fname">blink.ino</span></div>
+      <pre><code><span class="tk-type">void</span> <span class="tk-fn">setup</span>() {
+  <span class="tk-fn">pinMode</span>(LED_BUILTIN, OUTPUT); <span class="tk-com">// Définit la LED intégrée comme une sortie</span>
+}
+
+<span class="tk-type">void</span> <span class="tk-fn">loop</span>() {
+  <span class="tk-fn">digitalWrite</span>(LED_BUILTIN, HIGH); <span class="tk-com">// Allume la LED</span>
+  <span class="tk-fn">delay</span>(<span class="tk-num">1000</span>);                     <span class="tk-com">// Attends 1 seconde</span>
+  <span class="tk-fn">digitalWrite</span>(LED_BUILTIN, LOW);  <span class="tk-com">// Éteint la LED</span>
+  <span class="tk-fn">delay</span>(<span class="tk-num">1000</span>);                     <span class="tk-com">// Attends 1 seconde</span>
+}</code></pre>
+    </div>
+    <p>Ce programme allume et éteint une LED toutes les secondes.</p>
+  </section>
+
+  <section class="module" id="gpio">
+    <div class="module-head"><span class="module-num">05</span><h2>Utilisation des GPIO et des capteurs</h2></div>
+    <p>L'ESP32 dispose de plusieurs broches GPIO qui peuvent être utilisées pour contrôler des périphériques tels que des capteurs, des moteurs, des relais, etc.</p>
+    <div class="callout"><b>Exemple</b>Lecture d'un capteur de température (DHT11)</div>
+    <ol>
+      <li>Connectez le capteur DHT11 à la carte ESP32.</li>
+      <li>Installez la bibliothèque DHT dans l'IDE Arduino.</li>
+      <li>Utilisez le code suivant pour lire la température et l'humidité :</li>
+    </ol>
+    <div class="term">
+      <div class="term-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="fname">dht11_read.ino</span></div>
+      <pre><code><span class="tk-kw">#include</span> <span class="tk-str">&lt;DHT.h&gt;</span>
+<span class="tk-kw">#define</span> DHTPIN <span class="tk-num">4</span>       <span class="tk-com">// Pin du capteur DHT11</span>
+<span class="tk-kw">#define</span> DHTTYPE DHT11  <span class="tk-com">// Type de capteur</span>
+
+DHT dht(DHTPIN, DHTTYPE);
+
+<span class="tk-type">void</span> <span class="tk-fn">setup</span>() {
+  Serial.<span class="tk-fn">begin</span>(<span class="tk-num">115200</span>);
+  dht.<span class="tk-fn">begin</span>();
+}
+
+<span class="tk-type">void</span> <span class="tk-fn">loop</span>() {
+  <span class="tk-type">float</span> temp = dht.<span class="tk-fn">readTemperature</span>();
+  <span class="tk-type">float</span> humidity = dht.<span class="tk-fn">readHumidity</span>();
+
+  <span class="tk-kw">if</span> (isnan(temp) || isnan(humidity)) {
+    Serial.<span class="tk-fn">println</span>(<span class="tk-str">"Échec de la lecture du capteur !"</span>);
+    <span class="tk-kw">return</span>;
+  }
+
+  Serial.<span class="tk-fn">print</span>(<span class="tk-str">"Température: "</span>);
+  Serial.<span class="tk-fn">print</span>(temp);
+  Serial.<span class="tk-fn">print</span>(<span class="tk-str">" °C, Humidité: "</span>);
+  Serial.<span class="tk-fn">print</span>(humidity);
+  Serial.<span class="tk-fn">println</span>(<span class="tk-str">" %"</span>);
+  <span class="tk-fn">delay</span>(<span class="tk-num">2000</span>);
+}</code></pre>
+    </div>
+    <div class="serial-out">
+      <div class="line">&gt; Température: 22.40 °C, Humidité: 48.00 %</div>
+      <div class="line">&gt; Température: 22.50 °C, Humidité: 47.80 %</div>
+    </div>
+  </section>
+
+  <section class="module" id="wifi">
+    <div class="module-head"><span class="module-num">06</span><h2>Utilisation de Wi‑Fi et Bluetooth</h2></div>
+    <p>L'ESP32 peut se connecter à un réseau Wi‑Fi et envoyer ou recevoir des données. Voici un exemple simple de connexion à un réseau Wi‑Fi :</p>
+    <div class="term">
+      <div class="term-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="fname">wifi_connect.ino</span></div>
+      <pre><code><span class="tk-kw">#include</span> <span class="tk-str">&lt;WiFi.h&gt;</span>
+
+<span class="tk-kw">const</span> <span class="tk-type">char</span>* ssid = <span class="tk-str">"Ton_SSID"</span>;
+<span class="tk-kw">const</span> <span class="tk-type">char</span>* password = <span class="tk-str">"Ton_Mot_de_Passe"</span>;
+
+<span class="tk-type">void</span> <span class="tk-fn">setup</span>() {
+  Serial.<span class="tk-fn">begin</span>(<span class="tk-num">115200</span>);
+  WiFi.<span class="tk-fn">begin</span>(ssid, password);
+
+  <span class="tk-kw">while</span> (WiFi.status() != WL_CONNECTED) {
+    <span class="tk-fn">delay</span>(<span class="tk-num">1000</span>);
+    Serial.<span class="tk-fn">println</span>(<span class="tk-str">"Connexion..."</span>);
+  }
+  Serial.<span class="tk-fn">println</span>(<span class="tk-str">"Connecté au Wi-Fi !"</span>);
+}
+
+<span class="tk-type">void</span> <span class="tk-fn">loop</span>() {
+  <span class="tk-com">// Insérez ici votre code pour utiliser le réseau</span>
+}</code></pre>
+    </div>
+    <div class="serial-out">
+      <div class="line">&gt; Connexion...</div>
+      <div class="line">&gt; Connexion...</div>
+      <div class="line">&gt; Connecté au Wi-Fi !</div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="mark">◇ ESP32 — GUIDE DE DÉMARRAGE</div>
+    <div class="sub">Espressif Systems · Xtensa LX6 · Wi‑Fi / Bluetooth</div>
+  </div>
+</footer>
+
+</body>
+</html>
